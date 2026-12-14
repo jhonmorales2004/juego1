@@ -1,0 +1,2345 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>RUTA PACEÑA — Simulador Táctico y Derivadas</title>
+  <style>
+    :root {
+      --bg: #050a11;
+      --panel: #0b1420;
+      --panel-2: #111e2e;
+      --border: #1d354f;
+      --text: #eaf2fa;
+      --muted: #8ea9c6;
+      --cyan: #38bdf8;
+      --amber: #f59e0b;
+      --green: #22c55e;
+      --red: #ef4444;
+      --purple: #8b5cf6;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: radial-gradient(circle at 50% 0%, #0e2238 0%, var(--bg) 72%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 10px;
+    }
+
+    .app {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: grid;
+      gap: 9px;
+    }
+
+    .topbar {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-tag {
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-family: "Consolas", monospace;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+
+    .brand h1 {
+      font-size: 0.98rem;
+      letter-spacing: 0.4px;
+    }
+
+    .hud-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-family: "Consolas", monospace;
+      font-size: 0.78rem;
+    }
+
+    .pill {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      padding: 4px 8px;
+      border-radius: 7px;
+    }
+
+    .pill b { color: var(--cyan); }
+    .pill.ammo b { color: #fbbf24; }
+    .pill.hints b { color: #4ade80; }
+    .pill.fuel b { color: #38bdf8; }
+
+    .controls {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      align-items: center;
+    }
+
+    select {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 8px;
+      font-family: "Consolas", monospace;
+      font-size: 0.82rem;
+      min-height: 36px;
+    }
+
+    button {
+      border: none;
+      border-radius: 7px;
+      padding: 8px 11px;
+      font-weight: 700;
+      font-size: 0.8rem;
+      cursor: pointer;
+      min-height: 36px;
+      touch-action: manipulation;
+    }
+
+    button:disabled { opacity: 0.42; cursor: not-allowed; }
+
+    .btn-graph   { background: #1d4ed8; color: #eff6ff; }
+    .btn-fire    { background: var(--red); color: #fff; }
+    .btn-pause   { background: var(--amber); color: #111827; }
+    .btn-inspect { background: #0e7490; color: #ecfeff; }
+    .btn-targets { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-story   { background: #312e81; color: #e0e7ff; }
+    .btn-supply  { background: #047857; color: #ecfdf5; }
+    .btn-fuel    { background: #0369a1; color: #f0f9ff; }
+    .btn-win     { background: #b45309; color: #fffbeb; }
+    .btn-guide   { background: #6d28d9; color: #f5f3ff; }
+
+    .fn-banner {
+      background: #09121d;
+      border: 1px solid #1f3c5c;
+      border-left: 4px solid var(--cyan);
+      border-radius: 9px;
+      padding: 8px 12px;
+      display: grid;
+      gap: 4px;
+      font-family: "Consolas", monospace;
+      font-size: 0.84rem;
+    }
+
+    .fn-banner-top {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .fn-banner .formula {
+      color: #7dd3fc;
+      font-weight: 700;
+      font-size: 0.92rem;
+      word-break: break-word;
+    }
+
+    .fn-banner .deriv-live {
+      color: #fde047;
+      font-weight: 700;
+      font-size: 0.88rem;
+    }
+
+    .fn-banner .sub {
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+
+    .stage-wrap {
+      position: relative;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #04080e;
+    }
+
+    canvas {
+      width: 100%;
+      height: auto;
+      display: block;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    .toast {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(9, 17, 29, 0.95);
+      border: 1px solid var(--cyan);
+      color: #f8fafc;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-family: "Consolas", monospace;
+      font-size: 0.78rem;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      max-width: 94%;
+      text-align: center;
+      z-index: 5;
+    }
+
+    .toast.show { opacity: 1; }
+
+    .pause-panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: grid;
+      gap: 8px;
+      font-family: "Consolas", monospace;
+      font-size: 0.82rem;
+    }
+
+    .telemetry-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .telemetry-row b { color: #fbbf24; }
+    .telemetry-row .gr { color: #4ade80; }
+
+    .pause-detail {
+      background: #060b12;
+      border: 1px solid #1b3149;
+      border-radius: 8px;
+      padding: 8px 10px;
+      color: #cbd5e1;
+      font-size: 0.8rem;
+      line-height: 1.5;
+    }
+
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 12, 0.92);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 40;
+    }
+
+    .modal-bg.open { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 610px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--panel);
+      border: 1px solid #2b4b70;
+      border-top: 4px solid var(--amber);
+      border-radius: 12px;
+      padding: 18px;
+      display: grid;
+      gap: 11px;
+    }
+
+    .modal h2 { font-size: 1.04rem; color: #fbbf24; }
+    .modal p  { font-size: 0.86rem; color: #cbd5e1; line-height: 1.5; }
+
+    .cod-briefing {
+      background: linear-gradient(180deg, #07101b 0%, #05090f 100%);
+      border: 1px solid #234263;
+      border-left: 4px solid var(--red);
+      border-radius: 10px;
+      padding: 14px;
+      display: grid;
+      gap: 10px;
+      font-size: 0.86rem;
+      line-height: 1.55;
+      color: #e2e8f0;
+    }
+
+    .cod-stamp {
+      font-family: "Consolas", monospace;
+      font-size: 0.74rem;
+      letter-spacing: 1px;
+      color: #fca5a5;
+      text-transform: uppercase;
+    }
+
+    .math-card {
+      background: #05090f;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      font-family: "Consolas", monospace;
+      display: grid;
+      gap: 6px;
+    }
+
+    .math-card .fn-only {
+      color: var(--cyan);
+      font-weight: 700;
+      font-size: 0.96rem;
+      word-break: break-word;
+    }
+
+    .step-prompt {
+      background: #0b1929;
+      border: 1px solid #284b70;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-family: "Consolas", monospace;
+      font-size: 0.86rem;
+      color: #fde047;
+    }
+
+    .modal input[type="text"],
+    .modal input[type="number"],
+    .modal select {
+      width: 100%;
+      background: #05090f;
+      color: #fff;
+      border: 1px solid #2b4b70;
+      border-radius: 7px;
+      padding: 10px 12px;
+      font-family: "Consolas", monospace;
+      font-size: 0.94rem;
+      min-height: 42px;
+    }
+
+    .explain {
+      background: #07121e;
+      border: 1px solid #1e3b59;
+      border-left: 3px solid var(--cyan);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.82rem;
+      line-height: 1.45;
+      display: none;
+    }
+
+    .explain.show { display: block; }
+    .explain .err-head {
+      font-family: "Consolas", monospace;
+      font-weight: 700;
+      color: #f87171;
+      margin-bottom: 4px;
+    }
+    .explain ol { padding-left: 18px; display: grid; gap: 4px; }
+    .explain code {
+      font-family: "Consolas", monospace;
+      color: #fde68a;
+      background: rgba(251, 191, 36, 0.12);
+      padding: 1px 4px;
+      border-radius: 4px;
+    }
+
+    .ending-box {
+      background: #060d17;
+      border: 1px solid #274a70;
+      border-left: 4px solid var(--green);
+      border-radius: 9px;
+      padding: 12px 14px;
+      display: grid;
+      gap: 8px;
+      font-size: 0.88rem;
+      line-height: 1.55;
+    }
+
+    .ending-tag {
+      font-family: "Consolas", monospace;
+      font-size: 0.75rem;
+      color: #86efac;
+      text-transform: uppercase;
+    }
+
+    .guide-list {
+      padding-left: 18px;
+      display: grid;
+      gap: 6px;
+      font-size: 0.86rem;
+      color: #e2e8f0;
+      line-height: 1.45;
+    }
+
+    .modal-foot {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+
+    .btn-detonate { background: var(--green); color: #052e16; }
+    .btn-hint     { background: #312e81; color: #e0e7ff; }
+    .btn-danger   { background: var(--red); color: #fff; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div class="brand">
+        <span class="brand-tag">LA PAZ · BOLIVIA</span>
+        <h1>TRAYECTORIAS Y DERIVADAS</h1>
+      </div>
+      <div class="hud-pills">
+        <div class="pill">NIVEL: <b id="hudDiff">FÁCIL</b></div>
+        <div class="pill ammo">PROYECTILES: <b id="hudAmmo">3</b></div>
+        <div class="pill hints">AYUDAS: <b id="hudHints">3</b></div>
+        <div class="pill fuel">GASOLINA: <b id="hudFuel">100%</b></div>
+        <div class="pill">ZONAS: <b id="hudZones">0/3</b></div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <select id="diffSel" title="Nivel de dificultad">
+        <option value="easy" selected>Nivel: Fácil (3 obj · 3 proyectiles)</option>
+        <option value="medium">Nivel: Medio (3 obj · 3 proyectiles)</option>
+        <option value="hard">Nivel: Difícil (3 obj · 3 proyectiles)</option>
+        <option value="veteran">Nivel: Veterano (4 obj · 2 proyectiles)</option>
+      </select>
+
+      <select id="curveTypeSel" title="Tipo de trazo">
+        <option value="pencil" selected>Lápiz libre (desde Base 0,0)</option>
+        <option value="linear">Recta / Grado 1</option>
+        <option value="quad">Parábola / Grado 2</option>
+        <option value="cubic">Cúbica / Grado 3</option>
+        <option value="trig_sin">Seno: A·sen(kx)</option>
+        <option value="trig_cos">Coseno: A·(1 - cos(kx))</option>
+        <option value="log_fn">Logaritmo: A·ln(x + 1)</option>
+      </select>
+
+      <button class="btn-graph" id="btnGraph">Graficar</button>
+      <button class="btn-fire" id="btnFire">Lanzar</button>
+      <button class="btn-pause" id="btnPause" disabled>Pausar</button>
+      <button class="btn-inspect" id="btnShowFn" disabled>Ver f(x)</button>
+      <button class="btn-supply" id="btnSupply">Obtener +1 proyectil</button>
+      <button class="btn-fuel" id="btnRefuel">Conseguir Gasolina</button>
+      <button class="btn-win" id="btnWinLevel">Ganar Nivel (Final)</button>
+      <button class="btn-targets" id="btnNewTargets">Objetivos</button>
+      <button class="btn-story" id="btnStory">Briefing</button>
+      <button class="btn-guide" id="btnGuide">¿Qué hacer aquí?</button>
+    </div>
+
+    <div class="fn-banner">
+      <div class="fn-banner-top">
+        <div>FUNCIÓN: <span class="formula" id="fnFormula">Dibuja desde BASE (0, 0) hacia un punto de control</span></div>
+        <div>ESTADO TÁCTICO: <span class="deriv-live" id="fnDerivLive">Listo para trazar</span></div>
+      </div>
+      <div class="sub" id="fnStatus">Plano matemático inspirado en La Paz. Celeste: trayectoria prevista · Amarillo: recorrido real. Modelo cinemático: Vx constante y Vy=f'(x)·Vx.</div>
+    </div>
+
+    <div class="stage-wrap">
+      <canvas id="board" width="1180" height="460"></canvas>
+      <div class="toast" id="toast">Listo</div>
+    </div>
+
+    <div class="pause-panel">
+      <div class="telemetry-row">
+        <div>Posición: x = <b id="telX">0.0</b> , y = <b id="telY">0.0</b></div>
+        <div>Velocidad total: <b id="telVel">0.0</b> u/s</div>
+        <div>Derivada f'(x): <b id="telSlope">0.00</b></div>
+        <div>Ángulo: <b id="telAngle">0.0</b>°</div>
+        <div>Vx: <b id="telVx">0.0</b> u/s</div>
+        <div>Vy: <b id="telVy">0.0</b> u/s</div>
+        <div>Gasolina: <b id="telFuel">100%</b></div>
+        <div class="gr" id="telState">Modo: trayectoria desde la base</div>
+      </div>
+      <div class="pause-detail" id="pauseDetail">
+        Durante el vuelo se actualizan la función <code>f(x)</code>, posición <code>(x,y)</code>, derivada <code>f'(x)</code>, velocidad total, componentes <code>Vx</code>/<code>Vy</code> y ángulo tangente. El modelo usa <code>Vy=f'(x)·Vx</code>.
+      </div>
+    </div>
+  </div>
+
+  <!-- Briefing -->
+  <div class="modal-bg" id="storyModal">
+    <div class="modal">
+      <h2 id="storyTitle">EXPEDIENTE TÁCTICO — RUTA PACEÑA</h2>
+      <div class="cod-briefing">
+        <div class="cod-stamp">[SIMULACIÓN EDUCATIVA // LA PAZ, BOLIVIA]</div>
+        <p class="cod-line" id="codLine1"></p>
+        <p class="cod-line" id="codLine2"></p>
+        <p class="cod-line" id="codLine3"></p>
+      </div>
+      <div class="modal-foot">
+        <button class="btn-targets" id="btnSkipType">Mostrar todo</button>
+        <button class="btn-detonate" id="btnCloseStory">Desplegar misión</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Ver f(x) -->
+  <div class="modal-bg" id="inspectModal">
+    <div class="modal">
+      <h2>INSPECCIÓN DE TRAYECTORIA — f(x)</h2>
+      <p>Información matemática y de vuelo de la curva activa:</p>
+      <div class="math-card">
+        <div class="fn-only" id="inspFormula">f(x) = ...</div>
+        <div id="inspDomain">Dominio y tramo: ...</div>
+        <div id="inspCoords">Inicio: (0.0, 0.0) → Destino: ...</div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn-detonate" id="btnCloseInspect">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Secuencial de Impacto -->
+  <div class="modal-bg" id="impactModal">
+    <div class="modal">
+      <h2 id="impHeader">¡PUNTO DE CONTROL ALCANZADO! — PASO 1: DERIVA</h2>
+      <p id="impDesc">
+        Objetivo alcanzado: <strong id="impTarget">ZONA-1</strong>. Solo se muestra la función:
+      </p>
+      <div class="math-card">
+        <div class="fn-only" id="impFn">f(x) = ...</div>
+      </div>
+      <div class="step-prompt" id="impPrompt">Deriva</div>
+      <input id="impInput" type="text" autocomplete="off" placeholder="Escribe f'(x), por ejemplo: 4x + 2 o cos(x)" />
+      <div class="explain" id="impExplain">
+        <div class="err-head" id="impExplainHead">Revisión:</div>
+        <ol id="impExplainList"></ol>
+      </div>
+      <div class="modal-foot">
+        <button class="btn-hint" id="btnUseHint">Ayuda (-1)</button>
+        <button class="btn-targets" id="btnSkipImpact">Cancelar</button>
+        <button class="btn-detonate" id="btnSubmitStep">Siguiente: Reemplaza</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal para conseguir +1 Proyectil (según dificultad) -->
+  <div class="modal-bg" id="supplyModal">
+    <div class="modal">
+      <h2 id="supHeader">RECUPERAR PROYECTIL</h2>
+      <p>Resuelve el reto de derivación correspondiente a tu dificultad actual para obtener <strong>+1 proyectil</strong>:</p>
+      <div class="math-card">
+        <div class="fn-only" id="supFn">g(x) = ...</div>
+        <div id="supMeta" style="color:#93c5fd; font-size:0.82rem;">Dificultad: ...</div>
+      </div>
+      <div class="step-prompt" id="supPrompt">1) Escribe g'(x) y 2) reemplaza x = ...</div>
+      <input id="supDerivInput" type="text" autocomplete="off" placeholder="1. Escribe g'(x)" />
+      <input id="supEvalInput" type="number" step="any" placeholder="2. Valor numérico de g'(x) en el punto indicado" />
+      <div class="explain" id="supExplain">
+        <div class="err-head" id="supExplainHead">Resultado:</div>
+        <ol id="supExplainList"></ol>
+      </div>
+      <div class="modal-foot">
+        <button class="btn-targets" id="btnCloseSupply">Cerrar</button>
+        <button class="btn-detonate" id="btnClaimMissile">Obtener +1 proyectil</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal para conseguir Gasolina eligiendo dificultad -->
+  <div class="modal-bg" id="refuelModal">
+    <div class="modal" style="border-top-color: var(--cyan);">
+      <h2 style="color:#7dd3fc;">REABASTECIMIENTO DE GASOLINA POR DIFICULTAD</h2>
+      <p>Elige la dificultad del reto para cargar combustible. A mayor dificultad, reto más exigente y carga ajustada:</p>
+      <div>
+        <label for="refuelDiffSel" style="font-family:Consolas,monospace; font-size:0.8rem; color:#93c5fd; display:block; margin-bottom:4px;">
+          Dificultad del reto de gasolina:
+        </label>
+        <select id="refuelDiffSel">
+          <option value="easy">Fácil (+50% gasolina)</option>
+          <option value="medium">Medio (+35% gasolina)</option>
+          <option value="hard">Difícil (+25% gasolina)</option>
+          <option value="veteran">Veterano (+20% gasolina)</option>
+        </select>
+      </div>
+      <div class="math-card">
+        <div class="fn-only" id="refFn">h(x) = ...</div>
+        <div id="refReward" style="color:#4ade80; font-size:0.82rem;">Recompensa: +50% gasolina</div>
+      </div>
+      <div class="step-prompt" id="refPrompt">1) Escribe h'(x) y 2) reemplaza x = ...</div>
+      <input id="refDerivInput" type="text" autocomplete="off" placeholder="1. Escribe h'(x)" />
+      <input id="refEvalInput" type="number" step="any" placeholder="2. Valor numérico de h'(x) en el punto indicado" />
+      <div class="explain" id="refExplain">
+        <div class="err-head" id="refExplainHead">Resultado:</div>
+        <ol id="refExplainList"></ol>
+      </div>
+      <div class="modal-foot">
+        <button class="btn-targets" id="btnCloseRefuel">Cerrar</button>
+        <button class="btn-detonate" id="btnClaimFuel">Cargar Gasolina</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Ayuda Interactiva "¿Qué hacer aquí?" -->
+  <div class="modal-bg" id="guideModal">
+    <div class="modal" style="border-top-color: var(--purple);">
+      <h2 style="color:#c4b5fd;">GUÍA INTERACTIVA — ¿QUÉ HACER AQUÍ?</h2>
+      <p id="guideContextLabel" style="color:#93c5fd; font-family:Consolas,monospace; font-size:0.8rem;">Contexto actual</p>
+      <ol class="guide-list" id="guideStepsList"></ol>
+      <div class="modal-foot">
+        <button class="btn-detonate" id="btnCloseGuide">Entendido</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Final / Ganar Nivel -->
+  <div class="modal-bg" id="endingModal">
+    <div class="modal" style="border-top-color: var(--green);">
+      <h2 id="endingTitle" style="color:#86efac;">REPORTE FINAL — RECORRIDO PACEÑO</h2>
+      <div>
+        <label for="endingDiffSelect" style="font-family:Consolas,monospace; font-size:0.8rem; color:#93c5fd; display:block; margin-bottom:4px;">
+          Ver final de dificultad:
+        </label>
+        <select id="endingDiffSelect">
+          <option value="easy">Final — Nivel Fácil</option>
+          <option value="medium">Final — Nivel Medio</option>
+          <option value="hard">Final — Nivel Difícil</option>
+          <option value="veteran">Final — Nivel Veterano</option>
+        </select>
+      </div>
+      <div class="ending-box">
+        <div class="ending-tag" id="endingTag">ESTADO DEL TEATRO</div>
+        <p id="endingText"></p>
+      </div>
+      <div class="modal-foot">
+        <button class="btn-targets" id="btnCloseEnding">Seguir aquí</button>
+        <button class="btn-detonate" id="btnNextDifficulty">Siguiente nivel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Derrota (sin proyectiles o sin gasolina) -->
+  <div class="modal-bg" id="gameOverModal">
+    <div class="modal" style="border-top-color: var(--red);">
+      <h2 id="gameOverTitle" style="color: #fca5a5;">SIMULACIÓN INTERRUMPIDA</h2>
+      <p id="gameOverText">
+        Has perdido la misión.
+      </p>
+      <div class="modal-foot">
+        <button class="btn-fuel" id="btnRetryFuel">Conseguir Gasolina</button>
+        <button class="btn-supply" id="btnRetrySupply">Obtener +1 proyectil</button>
+        <button class="btn-danger" id="btnRestartLevel">Reiniciar nivel</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const canvas = document.getElementById("board");
+      const ctx = canvas.getContext("2d");
+
+      const diffSel = document.getElementById("diffSel");
+      const curveTypeSel = document.getElementById("curveTypeSel");
+
+      const btnGraph = document.getElementById("btnGraph");
+      const btnFire = document.getElementById("btnFire");
+      const btnPause = document.getElementById("btnPause");
+      const btnShowFn = document.getElementById("btnShowFn");
+      const btnSupply = document.getElementById("btnSupply");
+      const btnRefuel = document.getElementById("btnRefuel");
+      const btnWinLevel = document.getElementById("btnWinLevel");
+      const btnNewTargets = document.getElementById("btnNewTargets");
+      const btnStory = document.getElementById("btnStory");
+      const btnGuide = document.getElementById("btnGuide");
+
+      const fnFormula = document.getElementById("fnFormula");
+      const fnDerivLive = document.getElementById("fnDerivLive");
+      const fnStatus = document.getElementById("fnStatus");
+      const toast = document.getElementById("toast");
+
+      const hudDiff = document.getElementById("hudDiff");
+      const hudAmmo = document.getElementById("hudAmmo");
+      const hudHints = document.getElementById("hudHints");
+      const hudFuel = document.getElementById("hudFuel");
+      const hudZones = document.getElementById("hudZones");
+
+      const telX = document.getElementById("telX");
+      const telY = document.getElementById("telY");
+      const telVel = document.getElementById("telVel");
+      const telSlope = document.getElementById("telSlope");
+      const telAngle = document.getElementById("telAngle");
+      const telVx = document.getElementById("telVx");
+      const telVy = document.getElementById("telVy");
+      const telFuel = document.getElementById("telFuel");
+      const telState = document.getElementById("telState");
+      const pauseDetail = document.getElementById("pauseDetail");
+
+      const storyModal = document.getElementById("storyModal");
+      const btnSkipType = document.getElementById("btnSkipType");
+      const btnCloseStory = document.getElementById("btnCloseStory");
+
+      const inspectModal = document.getElementById("inspectModal");
+      const inspFormula = document.getElementById("inspFormula");
+      const inspDomain = document.getElementById("inspDomain");
+      const inspCoords = document.getElementById("inspCoords");
+      const btnCloseInspect = document.getElementById("btnCloseInspect");
+
+      const impactModal = document.getElementById("impactModal");
+      const impHeader = document.getElementById("impHeader");
+      const impDesc = document.getElementById("impDesc");
+      const impFn = document.getElementById("impFn");
+      const impPrompt = document.getElementById("impPrompt");
+      const impInput = document.getElementById("impInput");
+      const impExplain = document.getElementById("impExplain");
+      const impExplainHead = document.getElementById("impExplainHead");
+      const impExplainList = document.getElementById("impExplainList");
+      const btnUseHint = document.getElementById("btnUseHint");
+      const btnSkipImpact = document.getElementById("btnSkipImpact");
+      const btnSubmitStep = document.getElementById("btnSubmitStep");
+
+      const supplyModal = document.getElementById("supplyModal");
+      const supHeader = document.getElementById("supHeader");
+      const supFn = document.getElementById("supFn");
+      const supMeta = document.getElementById("supMeta");
+      const supPrompt = document.getElementById("supPrompt");
+      const supDerivInput = document.getElementById("supDerivInput");
+      const supEvalInput = document.getElementById("supEvalInput");
+      const supExplain = document.getElementById("supExplain");
+      const supExplainHead = document.getElementById("supExplainHead");
+      const supExplainList = document.getElementById("supExplainList");
+      const btnCloseSupply = document.getElementById("btnCloseSupply");
+      const btnClaimMissile = document.getElementById("btnClaimMissile");
+
+      const refuelModal = document.getElementById("refuelModal");
+      const refuelDiffSel = document.getElementById("refuelDiffSel");
+      const refFn = document.getElementById("refFn");
+      const refReward = document.getElementById("refReward");
+      const refPrompt = document.getElementById("refPrompt");
+      const refDerivInput = document.getElementById("refDerivInput");
+      const refEvalInput = document.getElementById("refEvalInput");
+      const refExplain = document.getElementById("refExplain");
+      const refExplainHead = document.getElementById("refExplainHead");
+      const refExplainList = document.getElementById("refExplainList");
+      const btnCloseRefuel = document.getElementById("btnCloseRefuel");
+      const btnClaimFuel = document.getElementById("btnClaimFuel");
+
+      const guideModal = document.getElementById("guideModal");
+      const guideContextLabel = document.getElementById("guideContextLabel");
+      const guideStepsList = document.getElementById("guideStepsList");
+      const btnCloseGuide = document.getElementById("btnCloseGuide");
+
+      const endingModal = document.getElementById("endingModal");
+      const endingTitle = document.getElementById("endingTitle");
+      const endingDiffSelect = document.getElementById("endingDiffSelect");
+      const endingTag = document.getElementById("endingTag");
+      const endingText = document.getElementById("endingText");
+      const btnCloseEnding = document.getElementById("btnCloseEnding");
+      const btnNextDifficulty = document.getElementById("btnNextDifficulty");
+
+      const gameOverModal = document.getElementById("gameOverModal");
+      const gameOverTitle = document.getElementById("gameOverTitle");
+      const gameOverText = document.getElementById("gameOverText");
+      const btnRetryFuel = document.getElementById("btnRetryFuel");
+      const btnRetrySupply = document.getElementById("btnRetrySupply");
+      const btnRestartLevel = document.getElementById("btnRestartLevel");
+
+      const X_MIN = -2;
+      const X_MAX = 100;
+      const Y_MIN = -2;
+      const Y_MAX = 100;
+      const BASE = { x: 0, y: 0 };
+      const MAX_FUEL = 100;
+      const MIN_FUEL_FOR_SHOT = 12;
+
+      const DIFF_ORDER = ["easy", "medium", "hard", "veteran"];
+
+      const DIFF_CONFIG = {
+        easy:    { label: "FÁCIL",    targetsCount: 3, ammo: 3, hints: 3, fuelBudget: 210, speedBase: 13, speedDeriv: 1.4, tol: 0.35, maxSupply: 1, fuelGain: 50 },
+        medium:  { label: "MEDIO",    targetsCount: 3, ammo: 3, hints: 2, fuelBudget: 185, speedBase: 16, speedDeriv: 2.0, tol: 0.25, maxSupply: 1, fuelGain: 35 },
+        hard:    { label: "DIFÍCIL",  targetsCount: 3, ammo: 3, hints: 1, fuelBudget: 165, speedBase: 20, speedDeriv: 2.6, tol: 0.18, maxSupply: 1, fuelGain: 25 },
+        veteran: { label: "VETERANO", targetsCount: 4, ammo: 2, hints: 1, fuelBudget: 155, speedBase: 23, speedDeriv: 3.0, tol: 0.15, maxSupply: 2, fuelGain: 20 }
+      };
+
+      const DIFF_ENDINGS = {
+        easy: {
+          tag: "FINAL — NIVEL FÁCIL",
+          text: "Todavía necesitas practicar las reglas de derivación: el recorrido quedó incompleto. Repasa las funciones y vuelve a intentarlo."
+        },
+        medium: {
+          tag: "FINAL — NIVEL MEDIO",
+          text: "Lograste completar parte del recorrido. Mejoraste en cálculo diferencial, pero necesitas mayor precisión al interpretar la pendiente y la trayectoria."
+        },
+        hard: {
+          tag: "FINAL — NIVEL DIFÍCIL",
+          text: "Aplicaste correctamente las derivadas y alcanzaste tres puntos de control. El recorrido matemático se completó con buena precisión."
+        },
+        veteran: {
+          tag: "FINAL — NIVEL VETERANO",
+          text: "Dominaste las derivadas y completaste todos los puntos de control. ¡Excelente trabajo de cálculo diferencial!"
+        }
+      };
+
+      const SUPPLY_CHALLENGES = {
+        easy: [
+          {
+            fnText: "g(x) = 3x² + 4x - 5",
+            xVal: 2,
+            derivFn: (x) => 6 * x + 4,
+            derivLabel: "6x + 4",
+            steps: [
+              "Deriva término a término: d/dx(3x²) = 6x, d/dx(4x) = 4 y d/dx(-5) = 0.",
+              "Entonces g'(x) = 6x + 4.",
+              "Reemplaza x = 2: g'(2) = 6(2) + 4 = 16."
+            ]
+          },
+          {
+            fnText: "g(x) = 2x³ - 5x + 1",
+            xVal: 1,
+            derivFn: (x) => 6 * x * x - 5,
+            derivLabel: "6x² - 5",
+            steps: [
+              "Aplica regla de la potencia: d/dx(2x³) = 6x² y d/dx(-5x) = -5.",
+              "Entonces g'(x) = 6x² - 5.",
+              "Reemplaza x = 1: g'(1) = 6(1)² - 5 = 1."
+            ]
+          }
+        ],
+        medium: [
+          {
+            fnText: "g(x) = (4x + 6) / (x + 1)",
+            xVal: 1,
+            derivFn: (x) => -2 / Math.pow(x + 1, 2),
+            derivLabel: "-2 / (x + 1)²",
+            steps: [
+              "Usa regla del cociente [u'(v) - u(v')] / v² con u = 4x + 6 y v = x + 1.",
+              "Numerador: 4(x + 1) - (4x + 6)(1) = 4x + 4 - 4x - 6 = -2.",
+              "g'(x) = -2 / (x + 1)². En x = 1: g'(1) = -2 / 4 = -0.5."
+            ]
+          },
+          {
+            fnText: "g(x) = 3·sen(2x) + x²",
+            xVal: 0,
+            derivFn: (x) => 6 * Math.cos(2 * x) + 2 * x,
+            derivLabel: "6cos(2x) + 2x",
+            steps: [
+              "Deriva con regla de la cadena: d/dx[3·sen(2x)] = 3·cos(2x)·2 = 6cos(2x).",
+              "Suma d/dx(x²) = 2x → g'(x) = 6cos(2x) + 2x.",
+              "Reemplaza x = 0: g'(0) = 6cos(0) + 0 = 6."
+            ]
+          }
+        ],
+        hard: [
+          {
+            fnText: "g(x) = (2x² + 1) / (x + 1)",
+            xVal: 1,
+            derivFn: (x) => (2 * x * x + 4 * x - 1) / Math.pow(x + 1, 2),
+            derivLabel: "(2x² + 4x - 1) / (x + 1)²",
+            steps: [
+              "Regla del cociente: [(4x)(x + 1) - (2x² + 1)(1)] / (x + 1)².",
+              "Simplifica el numerador: (4x² + 4x - 2x² - 1) = 2x² + 4x - 1.",
+              "En x = 1: g'(1) = (2 + 4 - 1) / 2² = 5 / 4 = 1.25."
+            ]
+          },
+          {
+            fnText: "g(x) = 4·cos(3x) - 2·sen(x)",
+            xVal: 0,
+            derivFn: (x) => -12 * Math.sin(3 * x) - 2 * Math.cos(x),
+            derivLabel: "-12sen(3x) - 2cos(x)",
+            steps: [
+              "d/dx[4·cos(3x)] = -4·sen(3x)·3 = -12sen(3x).",
+              "d/dx[-2·sen(x)] = -2cos(x) → g'(x) = -12sen(3x) - 2cos(x).",
+              "En x = 0: g'(0) = -12sen(0) - 2cos(0) = -2."
+            ]
+          }
+        ],
+        veteran: [
+          {
+            fnText: "g(x) = sen(2x) / (x + 1)",
+            xVal: 0,
+            derivFn: (x) => (2 * Math.cos(2 * x) * (x + 1) - Math.sin(2 * x)) / Math.pow(x + 1, 2),
+            derivLabel: "(2cos(2x)(x + 1) - sen(2x)) / (x + 1)²",
+            steps: [
+              "Aplica regla del cociente con u = sen(2x), u' = 2cos(2x), v = x + 1, v' = 1.",
+              "g'(x) = [2cos(2x)(x + 1) - sen(2x)] / (x + 1)².",
+              "En x = 0: g'(0) = [2·1·1 - 0] / 1² = 2."
+            ]
+          },
+          {
+            fnText: "g(x) = (x² + 3x) / cos(x)",
+            xVal: 0,
+            derivFn: (x) => ((2 * x + 3) * Math.cos(x) - (x * x + 3 * x) * (-Math.sin(x))) / Math.pow(Math.cos(x), 2),
+            derivLabel: "((2x + 3)cos(x) + (x² + 3x)sen(x)) / cos²(x)",
+            steps: [
+              "Usa regla del cociente: [(2x + 3)cos(x) - (x² + 3x)(-sen(x))] / cos²(x).",
+              "Simplifica signos: ((2x + 3)cos(x) + (x² + 3x)sen(x)) / cos²(x).",
+              "En x = 0: g'(0) = (3·1 + 0) / 1² = 3."
+            ]
+          }
+        ]
+      };
+
+      const REFUEL_CHALLENGES = {
+        easy: [
+          {
+            fnText: "h(x) = 5x² - 2x + 3",
+            xVal: 1,
+            derivFn: (x) => 10 * x - 2,
+            derivLabel: "10x - 2",
+            steps: [
+              "Deriva: d/dx(5x²) = 10x, d/dx(-2x) = -2, d/dx(3) = 0.",
+              "h'(x) = 10x - 2.",
+              "En x = 1: h'(1) = 10(1) - 2 = 8."
+            ]
+          }
+        ],
+        medium: [
+          {
+            fnText: "h(x) = (3x + 2) / (x + 2)",
+            xVal: 0,
+            derivFn: (x) => 4 / Math.pow(x + 2, 2),
+            derivLabel: "4 / (x + 2)²",
+            steps: [
+              "Regla del cociente: [3(x + 2) - (3x + 2)(1)] / (x + 2)² = 4 / (x + 2)².",
+              "En x = 0: h'(0) = 4 / 2² = 1."
+            ]
+          }
+        ],
+        hard: [
+          {
+            fnText: "h(x) = 2·sen(3x) + (x + 1) / 2",
+            xVal: 0,
+            derivFn: (x) => 6 * Math.cos(3 * x) + 0.5,
+            derivLabel: "6cos(3x) + 0.5",
+            steps: [
+              "d/dx[2·sen(3x)] = 6cos(3x) y d/dx[(x + 1)/2] = 0.5.",
+              "En x = 0: h'(0) = 6cos(0) + 0.5 = 6.5."
+            ]
+          }
+        ],
+        veteran: [
+          {
+            fnText: "h(x) = cos(2x) / (x + 1)",
+            xVal: 0,
+            derivFn: (x) => (-2 * Math.sin(2 * x) * (x + 1) - Math.cos(2 * x)) / Math.pow(x + 1, 2),
+            derivLabel: "(-2sen(2x)(x + 1) - cos(2x)) / (x + 1)²",
+            steps: [
+              "Regla del cociente con u = cos(2x), u' = -2sen(2x), v = x + 1, v' = 1.",
+              "En x = 0: h'(0) = [0 - 1] / 1² = -1."
+            ]
+          }
+        ]
+      };
+
+      const ZONE_NAMES = {
+        easy:    ["El Alto", "Plaza Murillo", "Mirador Killi Killi"],
+        medium:  ["Sopocachi", "Teleférico Rojo", "Valle de la Luna"],
+        hard:    ["Mallasa", "Achocalla", "Mirador Laikakota"],
+        veteran: ["Cementerio General", "Ciudad Satélite", "Muela del Diablo", "Nevado Illimani"]
+      };
+
+      let diffKey = "easy";
+      let ammo = 3;
+      let hints = 3;
+      let fuelLeft = MAX_FUEL;
+      let targets = [];
+      let activePath = null;
+      let drawing = false;
+      let draftPoints = [];
+      let missile = null;
+      let paused = false;
+      let awaitingImpact = false;
+      let pendingImpact = null;
+      let impactStage = "derive";
+      let playerDerivedText = "";
+      let activeSupplyChallenge = null;
+      let activeRefuelChallenge = null;
+      let supplyCountUsed = 0;
+      let particles = [];
+      let shockwaves = [];
+      let popups = [];
+      let lastTs = null;
+      let toastTimer = null;
+      let typeTimer = null;
+
+      function runBriefingTypewriter() {
+        clearInterval(typeTimer);
+        const l1 = document.getElementById("codLine1");
+        const l2 = document.getElementById("codLine2");
+        const l3 = document.getElementById("codLine3");
+        if (!l1 || !l2 || !l3) return;
+
+        const lines = [
+          "CONTEXTO: La Paz y El Alto se representan mediante un escenario urbano de altura, rodeado por la Cordillera Real y el nevado Illimani.",
+          "RECORRIDO: Los puntos de control son referencias educativas inspiradas en lugares paceños; sus coordenadas pertenecen al plano matemático, no son coordenadas geográficas.",
+          "OBJETIVO DEL SIMULADOR: Traza desde BASE (0, 0) hasta 1 objetivo (sin pasarte de la ciudad); al impactar: Función → Deriva → Reemplaza → PUNTO ALCANZADO."
+        ];
+
+        l1.textContent = "";
+        l2.textContent = "";
+        l3.textContent = "";
+
+        const full = lines.join("\n");
+        let idx = 0;
+
+        typeTimer = setInterval(() => {
+          idx += 2;
+          const slice = full.slice(0, idx);
+          const parts = slice.split("\n");
+          l1.textContent = parts[0] || "";
+          l2.textContent = parts[1] || "";
+          l3.textContent = parts[2] || "";
+          if (idx >= full.length) clearInterval(typeTimer);
+        }, 16);
+      }
+
+      function revealAllBriefing() {
+        clearInterval(typeTimer);
+        document.getElementById("codLine1").textContent = "ESCENARIO: La Paz y El Alto, con la Cordillera Real y el Illimani como paisaje de referencia.";
+        document.getElementById("codLine2").textContent = "OBJETIVOS: Cada marcador rojo representa un punto de control educativo con coordenadas del plano matemático; no son ubicaciones GPS.";
+        document.getElementById("codLine3").textContent = "RECORRIDO: Elige un objetivo, dibuja o grafica la trayectoria celeste y pulsa LANZAR. La línea amarilla mostrará el trayecto real del proyectil.";
+      }
+
+      function showToast(msg) {
+        toast.textContent = msg;
+        toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove("show"), 2300);
+      }
+
+      function toPx(x, y) {
+        const padL = 48, padR = 20, padT = 18, padB = 28;
+        const w = canvas.width - padL - padR;
+        const h = canvas.height - padT - padB;
+        return {
+          px: padL + ((x - X_MIN) / (X_MAX - X_MIN)) * w,
+          py: padT + h - ((y - Y_MIN) / (Y_MAX - Y_MIN)) * h,
+          padL, padR, padT, padB, w, h
+        };
+      }
+
+      function fromPx(px, py) {
+        const ref = toPx(0, 0);
+        const x = X_MIN + ((px - ref.padL) / ref.w) * (X_MAX - X_MIN);
+        const y = Y_MIN + ((ref.padT + ref.h - py) / ref.h) * (Y_MAX - Y_MIN);
+        return {
+          x: Math.max(X_MIN, Math.min(X_MAX, x)),
+          y: Math.max(Y_MIN, Math.min(Y_MAX, y))
+        };
+      }
+
+      function getCanvasCoords(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        const px = ((clientX - rect.left) / rect.width) * canvas.width;
+        const py = ((clientY - rect.top) / rect.height) * canvas.height;
+        return fromPx(px, py);
+      }
+
+      function updateFuelUI(pctVal) {
+        const clamped = Math.max(0, Math.min(100, Math.round(pctVal)));
+        hudFuel.textContent = clamped + "%";
+        telFuel.textContent = clamped + "%";
+      }
+
+      function updateHud() {
+        const cfg = DIFF_CONFIG[diffKey];
+        hudDiff.textContent = cfg.label;
+        hudAmmo.textContent = ammo;
+        hudHints.textContent = hints;
+        const freed = targets.filter((t) => t.status === "freed").length;
+        hudZones.textContent = freed + "/" + targets.length;
+        updateFuelUI(fuelLeft);
+        btnSupply.disabled = (supplyCountUsed >= cfg.maxSupply) || awaitingImpact || (missile && missile.active);
+        btnRefuel.disabled = awaitingImpact || (missile && missile.active) || fuelLeft >= 99.9;
+        btnRefuel.textContent = fuelLeft < MIN_FUEL_FOR_SHOT ? "Conseguir Gasolina (recargar)" : "Conseguir Gasolina";
+      }
+
+      function openEndingModal(selectedDiff) {
+        const targetDiff = selectedDiff || diffKey;
+        endingDiffSelect.value = targetDiff;
+        const info = DIFF_ENDINGS[targetDiff];
+        endingTitle.textContent = "REPORTE FINAL — " + DIFF_CONFIG[targetDiff].label;
+        endingTag.textContent = info.tag;
+        endingText.textContent = info.text;
+        const idx = DIFF_ORDER.indexOf(targetDiff);
+        btnNextDifficulty.style.display = idx < DIFF_ORDER.length - 1 ? "inline-block" : "none";
+        endingModal.classList.add("open");
+      }
+
+      function checkVictory() {
+        if (targets.length > 0 && targets.every((t) => t.status === "freed")) {
+          setTimeout(() => openEndingModal(diffKey), 450);
+        }
+      }
+
+      function checkDefeatConditions() {
+        const allFreed = targets.length > 0 && targets.every((t) => t.status === "freed");
+        const missileFlying = missile && missile.active;
+        if (allFreed || missileFlying || awaitingImpact) return;
+
+        const cfg = DIFF_CONFIG[diffKey];
+        const noAmmo = ammo <= 0;
+        const noFuel = fuelLeft < MIN_FUEL_FOR_SHOT;
+
+        if (noFuel && !noAmmo) {
+          showToast("Gasolina insuficiente. Pulsa 'Conseguir Gasolina' para recargar y continuar.");
+          updateHud();
+          return;
+        }
+
+        if (noAmmo) {
+          const canSupply = supplyCountUsed < cfg.maxSupply;
+          if (noAmmo && noFuel) {
+            gameOverTitle.textContent = "SIMULACIÓN INTERRUMPIDA — RECURSOS AGOTADOS";
+            gameOverText.textContent = "Has perdido: te quedaste sin proyectiles y sin gasolina antes de liberar todas las zonas.";
+          } else {
+            gameOverTitle.textContent = "SIMULACIÓN INTERRUMPIDA — SIN PROYECTILES";
+            gameOverText.textContent = canSupply
+              ? "Has perdido tus proyectiles iniciales. Puedes resolver el reto de derivación de " + cfg.label + " para conseguir +1 proyectil o reiniciar el nivel."
+              : "Has perdido: se agotaron todos los proyectiles disponibles sin liberar todas las zonas.";
+          }
+
+          btnRetrySupply.style.display = canSupply ? "inline-block" : "none";
+          btnRetryFuel.style.display = "inline-block";
+          gameOverModal.classList.add("open");
+        }
+      }
+
+      function randomizeTargets(keepAmmo = false) {
+        const cfg = DIFF_CONFIG[diffKey];
+        const names = ZONE_NAMES[diffKey];
+        const cols = cfg.targetsCount === 4 ? [22, 46, 70, 90] : [28, 56, 84];
+        const usedY = [];
+
+        targets = cols.map((cx, idx) => {
+          const jitterX = cx + (Math.random() * 6 - 3);
+          let ry = 18 + Math.random() * 58;
+          while (usedY.some((prev) => Math.abs(prev - ry) < 15)) {
+            ry = 16 + Math.random() * 62;
+          }
+          usedY.push(ry);
+
+          return {
+            id: idx + 1,
+            name: names[idx] || ("Sector " + (idx + 1)),
+            x: +jitterX.toFixed(1),
+            y: +ry.toFixed(1),
+            status: "hostile",
+            animTimer: 0
+          };
+        });
+
+        if (!keepAmmo) {
+          ammo = cfg.ammo;
+          hints = cfg.hints;
+          supplyCountUsed = 0;
+        }
+
+        fuelLeft = MAX_FUEL;
+        activePath = null;
+        missile = null;
+        particles = [];
+        shockwaves = [];
+        popups = [];
+        paused = false;
+        btnPause.disabled = true;
+        btnPause.textContent = "Pausar";
+        btnShowFn.disabled = true;
+        telX.textContent = "0.0";
+        telY.textContent = "0.0";
+        telVel.textContent = "0.0";
+        telSlope.textContent = "0.00";
+        telAngle.textContent = "0.0";
+        telVx.textContent = "0.0";
+        telVy.textContent = "0.0";
+        fnFormula.textContent = "Dibuja desde BASE (0, 0) hacia un punto de control";
+        fnDerivLive.textContent = "Listo para trazar";
+        fnStatus.textContent = "Regla: sale de BASE (0, 0) y se detiene en 1 objetivo | Al impactar: Función → Deriva → Reemplaza → PUNTO ALCANZADO";
+        updateHud();
+        showToast("Objetivos listos: selecciona uno y traza desde BASE (0,0)");
+      }
+
+      function getHitTargets(points) {
+        const hit = [];
+        for (const t of targets) {
+          if (t.status === "freed") continue;
+          const touches = points.some((p) => Math.hypot(p.x - t.x, p.y - t.y) <= 6.5);
+          if (touches) hit.push(t);
+        }
+        return hit;
+      }
+
+      function evalPlayerDerivativeExpr(exprStr, xVal) {
+        if (!exprStr || !exprStr.trim()) return null;
+        let s = exprStr.toLowerCase().trim();
+        s = s
+          .replace(/^(f'|g'|h')\(x\)\s*=\s*/, "")
+          .replace(/^y'\s*=\s*/, "")
+          .replace(/^d\/dx\s*/, "");
+        s = s.replace(/\s+/g, "");
+
+        s = s
+          .replace(/\bsen\b/g, "Math.sin")
+          .replace(/\bsin\b/g, "Math.sin")
+          .replace(/\bcos\b/g, "Math.cos")
+          .replace(/\btan\b/g, "Math.tan")
+          .replace(/\bln\b/g, "Math.log")
+          .replace(/\blog\b/g, "Math.log10")
+          .replace(/\bsqrt\b/g, "Math.sqrt");
+
+        s = s.replace(/(\d)(x|Math\.|\()/g, "$1*$2");
+        s = s.replace(/(x|\))(\d|x|Math\.|\()/g, "$1*$2");
+
+        while (/\^/.test(s)) {
+          const prev = s;
+          s = s.replace(/(\([^()]+\)|Math\.[a-z]+\([^()]+\)|[a-z0-9.]+)\^(\([^()]+\)|[a-z0-9.-]+)/i, "Math.pow($1,$2)");
+          if (s === prev) break;
+        }
+
+        try {
+          const fn = new Function("x", "return (" + s + ");");
+          const val = fn(xVal);
+          return (typeof val === "number" && Number.isFinite(val)) ? val : null;
+        } catch (_err) {
+          return null;
+        }
+      }
+
+      function buildFunctionPath(type, targetObj) {
+        const tx = targetObj.x;
+        const ty = targetObj.y;
+        const m = ty / tx;
+
+        if (type === "linear") {
+          const a = +m.toFixed(3);
+          return {
+            type,
+            target: targetObj,
+            xEnd: tx,
+            formula: "f(x) = " + a + "x",
+            derivDisplay: "" + a,
+            evalY: (x) => a * x,
+            evalDy: () => a,
+            steps: [
+              "La derivada de una recta f(x) = mx es constante: f'(x) = m.",
+              "Pendiente m = " + ty.toFixed(1) + " / " + tx.toFixed(1) + " ≈ " + a + ".",
+              "Por lo tanto, f'(x) = " + a + "."
+            ],
+            hintText: "Pista: es una constante cercana a " + a + "."
+          };
+        }
+
+        if (type === "quad") {
+          const xMid = tx * 0.5;
+          const yPeak = Math.min(95, Math.max(ty + 14, ty * 1.25));
+          const a = (yPeak - m * xMid) / (xMid * (xMid - tx));
+          const b = m - a * tx;
+          const aR = +a.toFixed(4);
+          const bR = +b.toFixed(3);
+          const dA = +(2 * aR).toFixed(3);
+          return {
+            type,
+            target: targetObj,
+            xEnd: tx,
+            formula: "f(x) = " + aR + "x² + " + bR + "x",
+            derivDisplay: dA + "x + " + bR,
+            evalY: (x) => aR * x * x + bR * x,
+            evalDy: (x) => 2 * aR * x + bR,
+            steps: [
+              "Deriva término a término: d/dx(a·x²) = 2a·x y d/dx(b·x) = b.",
+              "2(" + aR + ")x = " + dA + "x.",
+              "f'(x) = " + dA + "x + " + bR + "."
+            ],
+            hintText: "Pista: baja el exponente 2 multiplicando → " + dA + "x + " + bR + "."
+          };
+        }
+
+        if (type === "cubic") {
+          const amp = (ty > 45 ? -1 : 1) * Math.min(10, tx * 0.08);
+          const a = amp / (tx * tx * 0.25);
+          const b = -1.5 * a * tx;
+          const c = m + 0.5 * a * tx * tx;
+          const aR = +a.toFixed(5);
+          const bR = +b.toFixed(4);
+          const cR = +c.toFixed(3);
+          const dA = +(3 * aR).toFixed(4);
+          const dB = +(2 * bR).toFixed(3);
+          return {
+            type,
+            target: targetObj,
+            xEnd: tx,
+            formula: "f(x) = " + aR + "x³ + " + bR + "x² + " + cR + "x",
+            derivDisplay: dA + "x² + " + dB + "x + " + cR,
+            evalY: (x) => aR * Math.pow(x, 3) + bR * x * x + cR * x,
+            evalDy: (x) => 3 * aR * x * x + 2 * bR * x + cR,
+            steps: [
+              "Regla de la potencia en cada término: x³ → 3x², x² → 2x y x → 1.",
+              "f'(x) = " + dA + "x² + " + dB + "x + " + cR + "."
+            ],
+            hintText: "Pista: empieza con " + dA + "x² + " + dB + "x + " + cR + "."
+          };
+        }
+
+        if (type === "trig_sin") {
+          const k = Math.PI / (2 * tx);
+          const amp = +ty.toFixed(2);
+          const kText = +k.toFixed(5);
+          const ak = +(amp * k).toFixed(3);
+          return {
+            type,
+            target: targetObj,
+            xEnd: tx,
+            formula: "f(x) = " + amp + "·sen(" + kText + "x)",
+            derivDisplay: ak + "·cos(" + kText + "x)",
+            evalY: (x) => amp * Math.sin(k * x),
+            evalDy: (x) => amp * k * Math.cos(k * x),
+            steps: [
+              "La derivada de sen(u) es cos(u)·u'.",
+              "Aquí u = " + kText + "x, entonces u' = " + kText + ".",
+              "f'(x) = " + amp + "·" + kText + "·cos(" + kText + "x) = " + ak + "·cos(" + kText + "x)."
+            ],
+            hintText: "Pista: sen se vuelve cos y multiplicas por " + kText + " → " + ak + "·cos(" + kText + "x)."
+          };
+        }
+
+        if (type === "trig_cos") {
+          const k = Math.PI / tx;
+          const denom = 1 - Math.cos(k * tx);
+          const amp = +(ty / denom).toFixed(2);
+          const kText = +k.toFixed(5);
+          const ak = +(amp * k).toFixed(3);
+          return {
+            type,
+            target: targetObj,
+            xEnd: tx,
+            formula: "f(x) = " + amp + "·(1 - cos(" + kText + "x))",
+            derivDisplay: ak + "·sen(" + kText + "x)",
+            evalY: (x) => amp * (1 - Math.cos(k * x)),
+            evalDy: (x) => amp * k * Math.sin(k * x),
+            steps: [
+              "La derivada de 1 es 0 y d/dx[-cos(u)] = +sen(u)·u'.",
+              "Con u = " + kText + "x y amplitud " + amp + ": f'(x) = " + ak + "·sen(" + kText + "x)."
+            ],
+            hintText: "Pista: -cos(kx) deriva a +sen(kx)·k → " + ak + "·sen(" + kText + "x)."
+          };
+        }
+
+        const amp = +(ty / Math.log(tx + 1)).toFixed(2);
+        return {
+          type: "log_fn",
+          target: targetObj,
+          xEnd: tx,
+          formula: "f(x) = " + amp + "·ln(x + 1)",
+          derivDisplay: amp + " / (x + 1)",
+          evalY: (x) => amp * Math.log(Math.max(0.1, x + 1)),
+          evalDy: (x) => amp / (x + 1),
+          steps: [
+            "La derivada de ln(x + 1) es 1 / (x + 1).",
+            "Multiplicando por " + amp + ": f'(x) = " + amp + " / (x + 1)."
+          ],
+          hintText: "Pista: ln(x + 1) deriva a 1/(x + 1) → " + amp + " / (x + 1)."
+        };
+      }
+
+      function computePathFuelCost(points) {
+        let dist = 0;
+        for (let i = 1; i < points.length; i++) {
+          dist += Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y);
+        }
+        const budget = DIFF_CONFIG[diffKey].fuelBudget;
+        return Math.min(MAX_FUEL, Math.max(MIN_FUEL_FOR_SHOT, (dist / budget) * 100));
+      }
+
+      function generateCurveForType(type, targetObj) {
+        const fnModel = buildFunctionPath(type, targetObj);
+        const pts = [];
+        const steps = 40;
+        for (let i = 0; i <= steps; i++) {
+          const x = (i / steps) * targetObj.x;
+          const y = (i === steps) ? targetObj.y : fnModel.evalY(x);
+          pts.push({ x, y });
+        }
+        return {
+          mode: type,
+          target: targetObj,
+          xEnd: targetObj.x,
+          formula: fnModel.formula,
+          derivDisplay: fnModel.derivDisplay,
+          evalY: fnModel.evalY,
+          evalDy: fnModel.evalDy,
+          steps: fnModel.steps,
+          hintText: fnModel.hintText,
+          points: pts,
+          fuelCost: computePathFuelCost(pts)
+        };
+      }
+
+      function fitFunctionFromPencil(rawPts, targetObj) {
+        const tx = Math.max(1, targetObj.x);
+        const ty = targetObj.y;
+        const m = ty / tx;
+
+        const validPts = rawPts.filter((p) => p.x > 0.5 && p.x < tx - 0.5);
+        let maxDev = 0;
+        let sumQuadA = 0;
+        let countQuad = 0;
+
+        for (const p of validPts) {
+          const yLine = m * p.x;
+          maxDev = Math.max(maxDev, Math.abs(p.y - yLine));
+          const denom = p.x * p.x - tx * p.x;
+          if (Math.abs(denom) > 4) {
+            sumQuadA += (p.y - m * p.x) / denom;
+            countQuad++;
+          }
+        }
+
+        if (maxDev < 4.5 || countQuad === 0) {
+          const aR = +m.toFixed(3);
+          const pts = [];
+          for (let i = 0; i <= 40; i++) {
+            const x = (i / 40) * tx;
+            pts.push({ x, y: i === 40 ? ty : aR * x });
+          }
+          return {
+            mode: "linear",
+            target: targetObj,
+            xEnd: tx,
+            formula: "f(x) = " + aR + "x",
+            derivDisplay: "" + aR,
+            evalY: (x) => aR * x,
+            evalDy: () => aR,
+            steps: [
+              "El trazo ajustó una recta desde (0,0) hasta (" + tx + ", " + ty + "): f(x) = " + aR + "x.",
+              "La derivada de una función lineal f(x) = mx es constante: f'(x) = " + aR + "."
+            ],
+            hintText: "Pista: es una recta con derivada constante ≈ " + aR + ".",
+            points: pts,
+            fuelCost: computePathFuelCost(pts)
+          };
+        }
+
+        let a = sumQuadA / countQuad;
+        a = Math.max(-0.08, Math.min(0.08, a));
+        const b = m - a * tx;
+        const aR = +a.toFixed(4);
+        const bR = +b.toFixed(3);
+        const dA = +(2 * aR).toFixed(3);
+
+        const pts = [];
+        for (let i = 0; i <= 40; i++) {
+          const x = (i / 40) * tx;
+          const y = i === 40 ? ty : aR * x * x + bR * x;
+          pts.push({ x, y });
+        }
+
+        return {
+          mode: "quad",
+          target: targetObj,
+          xEnd: tx,
+          formula: "f(x) = " + aR + "x² + " + bR + "x",
+          derivDisplay: dA + "x + " + bR,
+          evalY: (x) => aR * x * x + bR * x,
+          evalDy: (x) => 2 * aR * x + bR,
+          steps: [
+            "Tu trazo ajustó la parábola f(x) = " + aR + "x² + " + bR + "x.",
+            "Aplica regla de la potencia: d/dx(" + aR + "x²) = " + dA + "x y d/dx(" + bR + "x) = " + bR + ".",
+            "Por tanto, f'(x) = " + dA + "x + " + bR + "."
+          ],
+          hintText: "Pista: deriva " + aR + "x² + " + bR + "x → " + dA + "x + " + bR + ".",
+          points: pts,
+          fuelCost: computePathFuelCost(pts)
+        };
+      }
+
+      function applySelectedPath(pathObj) {
+        if (pathObj.fuelCost > fuelLeft + 0.01) {
+          showToast("Gasolina insuficiente (" + Math.round(pathObj.fuelCost) + "% requerida)");
+          checkDefeatConditions();
+          return false;
+        }
+        activePath = pathObj;
+        fnFormula.textContent = pathObj.formula;
+        fnDerivLive.textContent = "Trayectoria lista → Pulsa LANZAR";
+        fnStatus.textContent = "Destino fijado en " + pathObj.target.name + " (" + pathObj.target.x + ", " + pathObj.target.y + ") — sin pasarse.";
+        telState.textContent = "Trayectoria lista (" + Math.round(pathObj.fuelCost) + "% gas)";
+        btnShowFn.disabled = false;
+        updateHud();
+        return true;
+      }
+
+      function spawnTownExplosion(t) {
+        t.status = "freed";
+        t.animTimer = 1.6;
+        shockwaves.push({ x: t.x, y: t.y, r: 1, maxR: 13, alpha: 1 });
+        popups.push({ x: t.x, y: t.y + 7, text: "¡REGISTRADO!", alpha: 1 });
+        const colors = ["#fbbf24", "#ef4444", "#38bdf8", "#4ade80", "#ffffff"];
+        for (let i = 0; i < 36; i++) {
+          const ang = (Math.PI * 2 * i) / 36 + (Math.random() - 0.5) * 0.25;
+          const spd = 6 + Math.random() * 18;
+          particles.push({
+            x: t.x,
+            y: t.y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            life: 0.9 + Math.random() * 0.5,
+            color: colors[i % colors.length]
+          });
+        }
+        updateHud();
+      }
+
+      function openImpactChallenge(t, pathObj) {
+        awaitingImpact = true;
+        pendingImpact = { target: t, path: pathObj };
+        impactStage = "derive";
+        playerDerivedText = "";
+        impHeader.textContent = "¡PUNTO DE CONTROL ALCANZADO! — PASO 1: DERIVA";
+        impDesc.innerHTML = 'Objetivo alcanzado: <strong id="impTarget">' + t.name + ' (' + t.x + ', ' + t.y + ')</strong>. Solo se muestra la función:';
+        impFn.textContent = pathObj.formula;
+        impPrompt.textContent = "Paso 1: Escribe la derivada f'(x) de la función mostrada";
+        impInput.value = "";
+        impInput.placeholder = "Escribe f'(x), por ejemplo: 4x + 2 o cos(x)";
+        btnSubmitStep.textContent = "Siguiente: Reemplaza";
+        impExplain.classList.remove("show");
+        impactModal.classList.add("open");
+        impInput.focus();
+      }
+
+      function showImpactFeedback(titleText, stepLines) {
+        impExplainHead.textContent = titleText;
+        impExplainList.innerHTML = stepLines.map((s) => "<li>" + s + "</li>").join("");
+        impExplain.classList.add("show");
+      }
+
+      btnUseHint.addEventListener("click", () => {
+        if (!pendingImpact) return;
+        if (hints <= 0) {
+          showToast("No te quedan ayudas");
+          return;
+        }
+        hints--;
+        updateHud();
+        const p = pendingImpact.path;
+        const xImp = p.target.x;
+        const exactVal = p.evalDy(xImp);
+        if (impactStage === "derive") {
+          showImpactFeedback("Ayuda usada (" + hints + " restantes):", [p.hintText]);
+        } else {
+          showImpactFeedback("Ayuda usada (" + hints + " restantes):", [
+            "En x = " + xImp + ", el valor de la derivada es aproximadamente <code>" + exactVal.toFixed(2) + "</code>."
+          ]);
+        }
+      });
+
+      btnSubmitStep.addEventListener("click", () => {
+        if (!pendingImpact) return;
+        const p = pendingImpact.path;
+        const xImp = p.target.x;
+        const expectedVal = p.evalDy(xImp);
+
+        if (impactStage === "derive") {
+          const rawExpr = impInput.value.trim();
+          const testVal = evalPlayerDerivativeExpr(rawExpr, xImp);
+          const tol = DIFF_CONFIG[diffKey].tol;
+
+          if (testVal === null || Math.abs(testVal - expectedVal) > Math.max(0.8, Math.abs(expectedVal) * 0.25 + tol)) {
+            showImpactFeedback("Derivada incorrecta o incompleta:", p.steps);
+            return;
+          }
+
+          playerDerivedText = rawExpr;
+          impactStage = "eval";
+          impHeader.textContent = "¡PUNTO DE CONTROL ALCANZADO! — PASO 2: REEMPLAZA";
+          impPrompt.textContent = "Paso 2: Reemplaza x = " + xImp + " en tu derivada (" + playerDerivedText + ") y escribe el número";
+          impInput.value = "";
+          impInput.placeholder = "Escribe el valor numérico en x = " + xImp;
+          btnSubmitStep.textContent = "Detonar PUNTO ALCANZADO";
+          impExplain.classList.remove("show");
+          impInput.focus();
+          return;
+        }
+
+        const numVal = parseFloat(impInput.value);
+        const tol = DIFF_CONFIG[diffKey].tol;
+        if (Number.isNaN(numVal) || Math.abs(numVal - expectedVal) > Math.max(0.45, Math.abs(expectedVal) * 0.12 + tol)) {
+          showImpactFeedback("Reemplazo incorrecto en x = " + xImp + ":", [
+            "Valor esperado al evaluar en x = " + xImp + ": <code>" + expectedVal.toFixed(2) + "</code>.",
+            ...p.steps
+          ]);
+          return;
+        }
+
+        const freedTarget = pendingImpact.target;
+        impactModal.classList.remove("open");
+        awaitingImpact = false;
+        pendingImpact = null;
+        spawnTownExplosion(freedTarget);
+        showToast("PUNTO ALCANZADO " + freedTarget.name + " liberado");
+        checkVictory();
+        checkDefeatConditions();
+      });
+
+      btnSkipImpact.addEventListener("click", () => {
+        impactModal.classList.remove("open");
+        awaitingImpact = false;
+        pendingImpact = null;
+        showToast("Detonación cancelada");
+        checkDefeatConditions();
+      });
+
+      function openSupplyModal() {
+        const cfg = DIFF_CONFIG[diffKey];
+        if (supplyCountUsed >= cfg.maxSupply) {
+          showToast("Ya usaste el límite de reabastecimiento para " + cfg.label);
+          return;
+        }
+        const pool = SUPPLY_CHALLENGES[diffKey] || SUPPLY_CHALLENGES.easy;
+        const pick = pool[Math.floor(Math.random() * pool.length)];
+        const exactAtX = pick.derivFn(pick.xVal);
+        activeSupplyChallenge = {
+          ...pick,
+          exactAtX: +exactAtX.toFixed(3)
+        };
+
+        supHeader.textContent = "REABASTECIMIENTO (" + cfg.label + ") — +1 PROYECTIL";
+        supMeta.textContent = "Dificultad: " + cfg.label + " · Reabastecimientos usados: " + supplyCountUsed + "/" + cfg.maxSupply;
+        supFn.textContent = pick.fnText;
+        supPrompt.textContent = "1) Escribe g'(x) y 2) reemplaza x = " + pick.xVal;
+        supDerivInput.value = "";
+        supEvalInput.value = "";
+        supExplain.classList.remove("show");
+        supplyModal.classList.add("open");
+        supDerivInput.focus();
+      }
+
+      btnClaimMissile.addEventListener("click", () => {
+        if (!activeSupplyChallenge) return;
+        const ch = activeSupplyChallenge;
+        const dVal = evalPlayerDerivativeExpr(supDerivInput.value, ch.xVal);
+        const evalNum = parseFloat(supEvalInput.value);
+
+        const okDeriv = dVal !== null && Math.abs(dVal - ch.exactAtX) <= Math.max(0.35, Math.abs(ch.exactAtX) * 0.12);
+        const okEval = !Number.isNaN(evalNum) && Math.abs(evalNum - ch.exactAtX) <= Math.max(0.35, Math.abs(ch.exactAtX) * 0.12);
+
+        if (!okDeriv || !okEval) {
+          supExplainHead.textContent = "Revisa tu cálculo (" + DIFF_CONFIG[diffKey].label + "):";
+          supExplainList.innerHTML = [
+            "Derivada esperada: <code>" + ch.derivLabel + "</code>",
+            "Valor en x = " + ch.xVal + ": <code>" + ch.exactAtX + "</code>",
+            ...ch.steps.map((s) => s)
+          ].map((line) => "<li>" + line + "</li>").join("");
+          supExplain.classList.add("show");
+          return;
+        }
+
+        ammo += 1;
+        supplyCountUsed += 1;
+        supplyModal.classList.remove("open");
+        gameOverModal.classList.remove("open");
+        activeSupplyChallenge = null;
+        updateHud();
+        showToast("¡Reto resuelto! +1 Proyectil añadido");
+      });
+
+      btnCloseSupply.addEventListener("click", () => {
+        supplyModal.classList.remove("open");
+        activeSupplyChallenge = null;
+        checkDefeatConditions();
+      });
+
+      btnSupply.addEventListener("click", openSupplyModal);
+
+      function loadRefuelChallenge(selectedDiff) {
+        const cfg = DIFF_CONFIG[selectedDiff] || DIFF_CONFIG.easy;
+        const pool = REFUEL_CHALLENGES[selectedDiff] || REFUEL_CHALLENGES.easy;
+        const pick = pool[Math.floor(Math.random() * pool.length)];
+        const exactAtX = pick.derivFn(pick.xVal);
+        activeRefuelChallenge = {
+          ...pick,
+          diff: selectedDiff,
+          gain: cfg.fuelGain,
+          exactAtX: +exactAtX.toFixed(3)
+        };
+        refFn.textContent = pick.fnText;
+        refReward.textContent = "Recompensa al acertar (" + cfg.label + "): +" + cfg.fuelGain + "% de gasolina";
+        refPrompt.textContent = "1) Escribe h'(x) y 2) reemplaza x = " + pick.xVal;
+        refDerivInput.value = "";
+        refEvalInput.value = "";
+        refExplain.classList.remove("show");
+      }
+
+      function openRefuelModal() {
+        refuelDiffSel.value = diffKey;
+        loadRefuelChallenge(diffKey);
+        refuelModal.classList.add("open");
+        refDerivInput.focus();
+      }
+
+      refuelDiffSel.addEventListener("change", () => {
+        loadRefuelChallenge(refuelDiffSel.value);
+      });
+
+      btnClaimFuel.addEventListener("click", () => {
+        if (!activeRefuelChallenge) return;
+        const ch = activeRefuelChallenge;
+        const dVal = evalPlayerDerivativeExpr(refDerivInput.value, ch.xVal);
+        const evalNum = parseFloat(refEvalInput.value);
+
+        const okDeriv = dVal !== null && Math.abs(dVal - ch.exactAtX) <= Math.max(0.35, Math.abs(ch.exactAtX) * 0.12);
+        const okEval = !Number.isNaN(evalNum) && Math.abs(evalNum - ch.exactAtX) <= Math.max(0.35, Math.abs(ch.exactAtX) * 0.12);
+
+        if (!okDeriv || !okEval) {
+          refExplainHead.textContent = "Revisa tu cálculo (" + DIFF_CONFIG[ch.diff].label + "):";
+          refExplainList.innerHTML = [
+            "Derivada esperada: <code>" + ch.derivLabel + "</code>",
+            "Valor en x = " + ch.xVal + ": <code>" + ch.exactAtX + "</code>",
+            ...ch.steps.map((s) => s)
+          ].map((line) => "<li>" + line + "</li>").join("");
+          refExplain.classList.add("show");
+          return;
+        }
+
+        fuelLeft = Math.min(MAX_FUEL, fuelLeft + ch.gain);
+        refuelModal.classList.remove("open");
+        gameOverModal.classList.remove("open");
+        activeRefuelChallenge = null;
+        updateHud();
+        showToast("¡Gasolina cargada! +" + ch.gain + "% (" + Math.round(fuelLeft) + "% actual)");
+      });
+
+      btnCloseRefuel.addEventListener("click", () => {
+        refuelModal.classList.remove("open");
+        activeRefuelChallenge = null;
+        checkDefeatConditions();
+      });
+
+      btnRefuel.addEventListener("click", openRefuelModal);
+
+      btnRetryFuel.addEventListener("click", () => {
+        gameOverModal.classList.remove("open");
+        openRefuelModal();
+      });
+
+      btnRetrySupply.addEventListener("click", () => {
+        gameOverModal.classList.remove("open");
+        openSupplyModal();
+      });
+
+      btnRestartLevel.addEventListener("click", () => {
+        gameOverModal.classList.remove("open");
+        randomizeTargets(false);
+      });
+
+      btnGuide.addEventListener("click", () => {
+        let contextTitle = "Estado: Planificación en el mapa";
+        let items = [
+          "Selecciona un objetivo en la lista. Elige un tipo de curva y pulsa <strong>Graficar</strong>, o usa <strong>Lápiz libre</strong> arrastrando desde <strong>BASE (0,0)</strong> hasta un objetivo rojo.",
+          "Pulsa <strong>Lanzar</strong> para disparar el proyectil. Se detendrá exactamente en el objetivo sin pasarse.",
+          "Cuando impacte, resuelve <strong>Paso 1: Deriva f'(x)</strong> y luego <strong>Paso 2: Reemplaza x</strong> para detonar y liberar la zona.",
+          "Si te falta combustible o proyectiles, usa <strong>Conseguir Gasolina</strong> (eligiendo dificultad) o <strong>Obtener +1 proyectil</strong>."
+        ];
+
+        if (impactModal.classList.contains("open")) {
+          contextTitle = "Contexto: Reto al impactar en zona";
+          items = [
+            "En <strong>Paso 1</strong>, escribe la derivada respecto a x (por ejemplo: <code>4x + 2</code>, <code>cos(x)</code> o <code>3 / (x + 1)</code>).",
+            "En <strong>Paso 2</strong>, sustituye el valor de <code>x</code> indicado dentro de tu derivada y escribe el resultado numérico.",
+            "Si necesitas apoyo, pulsa <strong>Ayuda (-1)</strong>."
+          ];
+        } else if (refuelModal.classList.contains("open")) {
+          contextTitle = "Contexto: Conseguir gasolina por dificultad";
+          items = [
+            "Selecciona la dificultad del reto (Fácil da +50%, Medio +35%, Difícil +25%, Veterano +20%).",
+            "Deriva <code>h(x)</code>, escribe <code>h'(x)</code> en la primera casilla y su valor numérico en <code>x</code> en la segunda.",
+            "Pulsa <strong>Cargar Gasolina</strong> para sumar el combustible."
+          ];
+        } else if (supplyModal.classList.contains("open")) {
+          contextTitle = "Contexto: Conseguir +1 proyectil";
+          items = [
+            "Deriva <code>g(x)</code> según tu dificultad actual y anota <code>g'(x)</code> en la primera casilla.",
+            "Evalúa esa derivada en el número <code>x</code> indicado y escríbelo en la segunda casilla.",
+            "Pulsa <strong>Obtener +1 proyectil</strong> para añadir el proyectil."
+          ];
+        } else if (gameOverModal.classList.contains("open")) {
+          contextTitle = "Contexto: Misión fallida";
+          items = [
+            "Te quedaste sin proyectiles o sin gasolina antes de liberar todas las zonas.",
+            "Puedes intentar conseguir gasolina o +1 proyectil si aún tienes intentos disponibles, o pulsar <strong>Reiniciar nivel</strong>."
+          ];
+        }
+
+        guideContextLabel.textContent = contextTitle;
+        guideStepsList.innerHTML = items.map((it) => "<li>" + it + "</li>").join("");
+        guideModal.classList.add("open");
+      });
+
+      btnCloseGuide.addEventListener("click", () => {
+        guideModal.classList.remove("open");
+      });
+
+      btnWinLevel.addEventListener("click", () => {
+        openEndingModal(diffKey);
+      });
+
+      endingDiffSelect.addEventListener("change", () => {
+        openEndingModal(endingDiffSelect.value);
+      });
+
+      btnCloseEnding.addEventListener("click", () => {
+        endingModal.classList.remove("open");
+      });
+
+      btnNextDifficulty.addEventListener("click", () => {
+        const currentIdx = DIFF_ORDER.indexOf(endingDiffSelect.value);
+        const nextDiff = DIFF_ORDER[Math.min(DIFF_ORDER.length - 1, currentIdx + 1)];
+        endingModal.classList.remove("open");
+        diffKey = nextDiff;
+        diffSel.value = nextDiff;
+        randomizeTargets(false);
+      });
+
+      btnShowFn.addEventListener("click", () => {
+        if (!activePath) {
+          showToast("Primero grafica o traza una función");
+          return;
+        }
+        inspFormula.textContent = activePath.formula;
+        inspDomain.textContent = "Dominio de vuelo: 0 ≤ x ≤ " + activePath.xEnd + " (se detiene exactamente en el objetivo)";
+        inspCoords.textContent = "Inicio: (0.0, 0.0) → Destino (" + activePath.target.name + "): (" + activePath.target.x + ", " + activePath.target.y + ")";
+        inspectModal.classList.add("open");
+      });
+
+      btnCloseInspect.addEventListener("click", () => {
+        inspectModal.classList.remove("open");
+      });
+
+      function canStartDraw() {
+        return !awaitingImpact && !(missile && missile.active) && ammo > 0 && fuelLeft >= MIN_FUEL_FOR_SHOT;
+      }
+
+      canvas.addEventListener("pointerdown", (e) => {
+        if (!canStartDraw()) {
+          checkDefeatConditions();
+          return;
+        }
+        const pt = getCanvasCoords(e.clientX, e.clientY);
+        if (Math.hypot(pt.x - BASE.x, pt.y - BASE.y) > 14) {
+          showToast("Empieza el trazo cerca de BASE (0, 0)");
+          return;
+        }
+        drawing = true;
+        if (canvas.setPointerCapture && e.pointerId !== undefined) {
+          try { canvas.setPointerCapture(e.pointerId); } catch (_err) {}
+        }
+        draftPoints = [{ x: BASE.x, y: BASE.y }, pt];
+        const previewCost = computePathFuelCost(draftPoints);
+        updateFuelUI(fuelLeft - previewCost);
+        fnDerivLive.textContent = "Trazando hacia 1 objetivo...";
+      });
+
+      canvas.addEventListener("pointermove", (e) => {
+        if (!drawing) return;
+        const pt = getCanvasCoords(e.clientX, e.clientY);
+        const last = draftPoints[draftPoints.length - 1];
+        if (Math.hypot(pt.x - last.x, pt.y - last.y) >= 1.0) {
+          draftPoints.push(pt);
+          const previewCost = computePathFuelCost(draftPoints);
+          updateFuelUI(fuelLeft - previewCost);
+        }
+      });
+
+      function finishPointerStroke() {
+        if (!drawing) return;
+        drawing = false;
+        updateFuelUI(fuelLeft);
+
+        const hits = getHitTargets(draftPoints);
+        if (hits.length === 0) {
+          draftPoints = [];
+          updateFuelUI(fuelLeft);
+          fnDerivLive.textContent = "Sin objetivo tocado";
+          showToast("El trazo debe tocar 1 objetivo activo");
+          return;
+        }
+        if (hits.length > 1) {
+          draftPoints = [];
+          updateFuelUI(fuelLeft);
+          fnDerivLive.textContent = "Toca solo 1 objetivo";
+          showToast("Solo puedes apuntar a 1 objetivo por lanzamiento");
+          return;
+        }
+
+        const chosenTarget = hits[0];
+        const strokeSnapshot = draftPoints.slice();
+        draftPoints = [];
+
+        const pathObj = curveTypeSel.value === "pencil"
+          ? fitFunctionFromPencil(strokeSnapshot, chosenTarget)
+          : generateCurveForType(curveTypeSel.value, chosenTarget);
+
+        if (applySelectedPath(pathObj)) {
+          showToast("Función ajustada y graficada: " + pathObj.formula);
+        }
+      }
+
+      canvas.addEventListener("pointerup", finishPointerStroke);
+      canvas.addEventListener("pointercancel", finishPointerStroke);
+
+      btnGraph.addEventListener("click", () => {
+        if (!canStartDraw()) {
+          checkDefeatConditions();
+          return;
+        }
+        const pending = targets.filter((t) => t.status === "hostile");
+        if (pending.length === 0) {
+          showToast("Todos los objetivos ya fueron liberados");
+          return;
+        }
+        const chosenTarget = pending[0];
+        const mode = curveTypeSel.value === "pencil" ? "quad" : curveTypeSel.value;
+        if (curveTypeSel.value === "pencil") curveTypeSel.value = "quad";
+        const pathObj = generateCurveForType(mode, chosenTarget);
+        applySelectedPath(pathObj);
+        showToast("Curva graficada hacia " + chosenTarget.name);
+      });
+
+      btnFire.addEventListener("click", () => {
+        if (awaitingImpact || (missile && missile.active)) return;
+        if (ammo <= 0 || fuelLeft < MIN_FUEL_FOR_SHOT) {
+          checkDefeatConditions();
+          return;
+        }
+        if (!activePath) {
+          showToast("Primero dibuja o grafica una trayectoria hacia 1 punto de control");
+          return;
+        }
+        if (activePath.fuelCost > fuelLeft + 0.01) {
+          showToast("Gasolina insuficiente para este trazo");
+          checkDefeatConditions();
+          return;
+        }
+
+        const launchPath = activePath;
+        activePath = null;
+        fuelLeft = Math.max(0, fuelLeft - launchPath.fuelCost);
+        ammo -= 1;
+        paused = false;
+        btnPause.disabled = false;
+        btnPause.textContent = "Pausar";
+        btnShowFn.disabled = true;
+
+        missile = {
+          x: BASE.x,
+          y: BASE.y,
+          xEnd: launchPath.xEnd,
+          path: launchPath,
+          trail: [{ x: BASE.x, y: BASE.y }],
+          active: true
+        };
+
+        fnDerivLive.textContent = "Proyectil en vuelo...";
+        telState.textContent = "En vuelo hacia " + launchPath.target.name;
+        updateHud();
+      });
+
+      btnPause.addEventListener("click", () => {
+        if (!missile || !missile.active) return;
+        paused = !paused;
+        btnPause.textContent = paused ? "Reanudar" : "Pausar";
+        if (paused) {
+          const slopeNow = missile.path.evalDy(missile.x);
+          const vxNow = DIFF_CONFIG[diffKey].speedBase;
+          const vyNow = slopeNow * vxNow;
+          const speedNow = Math.hypot(vxNow, vyNow);
+          const angleNow = Math.atan(slopeNow) * 180 / Math.PI;
+          telState.textContent = "PAUSADO";
+          pauseDetail.innerHTML =
+            "<strong>1) Función:</strong> <code>" + missile.path.formula + "</code> · " +
+            "<strong>2) Posición:</strong> <code>(" + missile.x.toFixed(1) + ", " + missile.y.toFixed(1) + ")</code> · " +
+            "<strong>3) Derivada:</strong> <code>" + slopeNow.toFixed(3) + "</code> · " +
+            "<strong>4) Velocidad:</strong> <code>" + speedNow.toFixed(1) + " u/s</code> · " +
+            "<strong>5) Ángulo:</strong> <code>" + angleNow.toFixed(1) + "°</code>";
+        } else {
+          telState.textContent = "En vuelo";
+        }
+      });
+
+      btnNewTargets.addEventListener("click", () => {
+        if (awaitingImpact || (missile && missile.active)) {
+          showToast("Espera a que termine el lanzamiento actual");
+          return;
+        }
+        randomizeTargets(true);
+      });
+
+      btnStory.addEventListener("click", () => {
+        storyModal.classList.add("open");
+        runBriefingTypewriter();
+      });
+
+      btnSkipType.addEventListener("click", revealAllBriefing);
+      btnCloseStory.addEventListener("click", () => {
+        clearInterval(typeTimer);
+        storyModal.classList.remove("open");
+      });
+
+      diffSel.addEventListener("change", () => {
+        diffKey = diffSel.value;
+        randomizeTargets(false);
+      });
+
+      function stepSimulation(dt) {
+        if (missile && missile.active && !paused && !awaitingImpact) {
+          const cfg = DIFF_CONFIG[diffKey];
+          const slope = missile.path.evalDy(missile.x);
+          const vx = cfg.speedBase;
+          const vy = slope * vx;
+          const speed = Math.hypot(vx, vy);
+          const angle = Math.atan(slope) * 180 / Math.PI;
+          const nextX = Math.min(missile.xEnd, missile.x + vx * dt);
+          const nextY = (nextX >= missile.xEnd - 1e-4)
+            ? missile.path.target.y
+            : missile.path.evalY(nextX);
+
+          missile.x = nextX;
+          missile.y = nextY;
+          missile.trail.push({ x: missile.x, y: missile.y });
+
+          telX.textContent = missile.x.toFixed(1);
+          telY.textContent = missile.y.toFixed(1);
+          telVel.textContent = speed.toFixed(1);
+          telSlope.textContent = slope.toFixed(3);
+          telAngle.textContent = angle.toFixed(1);
+          telVx.textContent = vx.toFixed(1);
+          telVy.textContent = vy.toFixed(1);
+          telState.textContent = "En vuelo · derivada " + slope.toFixed(2) + " · inclinación " + angle.toFixed(1) + "°";
+
+          if (missile.x >= missile.xEnd - 1e-4) {
+            missile.x = missile.path.target.x;
+            missile.y = missile.path.target.y;
+            missile.active = false;
+            btnPause.disabled = true;
+            btnPause.textContent = "Pausar";
+            telState.textContent = "Impacto confirmado";
+            openImpactChallenge(missile.path.target, missile.path);
+          }
+        }
+
+        for (const t of targets) {
+          if (t.animTimer > 0) {
+            t.animTimer = Math.max(0, t.animTimer - dt);
+          }
+        }
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const pt = particles[i];
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+          pt.life -= dt;
+          if (pt.life <= 0) particles.splice(i, 1);
+        }
+
+        for (let i = shockwaves.length - 1; i >= 0; i--) {
+          const sw = shockwaves[i];
+          sw.r += 26 * dt;
+          sw.alpha -= 1.4 * dt;
+          if (sw.alpha <= 0) shockwaves.splice(i, 1);
+        }
+
+        for (let i = popups.length - 1; i >= 0; i--) {
+          const pop = popups[i];
+          pop.y += 9 * dt;
+          pop.alpha -= 0.85 * dt;
+          if (pop.alpha <= 0) popups.splice(i, 1);
+        }
+      }
+
+      function drawGridAndAxes() {
+        const ref = toPx(0, 0);
+        ctx.fillStyle = "#060d17";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.save();
+        ctx.globalAlpha = 0.34;
+        const sky = ctx.createLinearGradient(0, 0, 0, 190);
+        sky.addColorStop(0, "#173653");
+        sky.addColorStop(1, "#0b1725");
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, canvas.width, 190);
+
+        ctx.fillStyle = "#263f59";
+        ctx.beginPath();
+        ctx.moveTo(0, 150);
+        ctx.lineTo(110, 88); ctx.lineTo(205, 142); ctx.lineTo(315, 70);
+        ctx.lineTo(430, 145); ctx.lineTo(560, 92); ctx.lineTo(680, 148);
+        ctx.lineTo(790, 82); ctx.lineTo(920, 146); ctx.lineTo(1040, 94);
+        ctx.lineTo(1180, 145); ctx.lineTo(1180, 210); ctx.lineTo(0, 210);
+        ctx.closePath(); ctx.fill();
+
+        ctx.fillStyle = "#45627b";
+        ctx.beginPath();
+        ctx.moveTo(710, 172); ctx.lineTo(835, 28); ctx.lineTo(900, 104);
+        ctx.lineTo(958, 47); ctx.lineTo(1080, 172); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#d7e7f2";
+        ctx.beginPath();
+        ctx.moveTo(835, 28); ctx.lineTo(858, 78); ctx.lineTo(842, 69);
+        ctx.lineTo(830, 91); ctx.lineTo(816, 74); ctx.closePath(); ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(958, 47); ctx.lineTo(978, 91); ctx.lineTo(959, 82);
+        ctx.lineTo(945, 103); ctx.lineTo(936, 83); ctx.closePath(); ctx.fill();
+
+        ctx.fillStyle = "#132b40";
+        for (let i = 0; i < 38; i++) {
+          const x = i * 33;
+          const h = 22 + ((i * 17) % 43);
+          ctx.fillRect(x, 206 - h, 22, h);
+          ctx.fillRect(x + 24, 206 - h * 0.72, 7, h * 0.72);
+        }
+        ctx.fillStyle = "#f6c76a";
+        ctx.font = "bold 14px Segoe UI, sans-serif";
+        ctx.fillText("LA PAZ · EL ALTO", 20, 34);
+        ctx.font = "12px Segoe UI, sans-serif";
+        ctx.fillText("CORDILLERA REAL  •  ILLIMANI", 20, 53);
+        ctx.restore();
+
+        ctx.strokeStyle = "#122438";
+        ctx.lineWidth = 1;
+        for (let gx = 0; gx <= X_MAX; gx += 10) {
+          const p = toPx(gx, 0);
+          ctx.beginPath();
+          ctx.moveTo(p.px, ref.padT);
+          ctx.lineTo(p.px, ref.padT + ref.h);
+          ctx.stroke();
+          ctx.fillStyle = "#64748b";
+          ctx.font = "11px Consolas, monospace";
+          ctx.fillText(String(gx), p.px - 6, ref.padT + ref.h + 15);
+        }
+
+        for (let gy = 0; gy <= Y_MAX; gy += 10) {
+          const p = toPx(0, gy);
+          ctx.beginPath();
+          ctx.moveTo(ref.padL, p.py);
+          ctx.lineTo(ref.padL + ref.w, p.py);
+          ctx.stroke();
+          ctx.fillStyle = "#64748b";
+          ctx.font = "11px Consolas, monospace";
+          ctx.fillText(String(gy), 14, p.py + 4);
+        }
+
+        const origin = toPx(0, 0);
+        ctx.strokeStyle = "#335c85";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(ref.padL, origin.py);
+        ctx.lineTo(ref.padL + ref.w, origin.py);
+        ctx.moveTo(origin.px, ref.padT);
+        ctx.lineTo(origin.px, ref.padT + ref.h);
+        ctx.stroke();
+
+        ctx.fillStyle = "#38bdf8";
+        ctx.font = "bold 12px Consolas, monospace";
+        ctx.beginPath();
+        ctx.arc(origin.px, origin.py, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillText("BASE (0,0)", origin.px + 8, origin.py - 8);
+      }
+
+      function drawPolyline(pts, color, width, dashed = false) {
+        if (!pts || pts.length < 2) return;
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        if (dashed) ctx.setLineDash([6, 5]);
+        ctx.beginPath();
+        pts.forEach((p, idx) => {
+          const c = toPx(p.x, p.y);
+          if (idx === 0) ctx.moveTo(c.px, c.py);
+          else ctx.lineTo(c.px, c.py);
+        });
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawTargets() {
+        for (const t of targets) {
+          const c = toPx(t.x, t.y);
+          const isFreed = t.status === "freed";
+
+          if (t.animTimer > 0) {
+            const pulse = 1 + Math.sin(t.animTimer * 18) * 0.25;
+            ctx.save();
+            ctx.strokeStyle = "rgba(74, 222, 128, " + Math.min(1, t.animTimer) + ")";
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(c.px, c.py, 18 * pulse, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          ctx.fillStyle = isFreed ? "#22c55e" : "#ef4444";
+          ctx.beginPath();
+          ctx.arc(c.px, c.py, 8, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.strokeStyle = isFreed ? "#bbf7d0" : "#fecaca";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          ctx.fillStyle = isFreed ? "#86efac" : "#fca5a5";
+          ctx.font = "bold 11px Consolas, monospace";
+          ctx.fillText(t.name + " (" + t.x + "," + t.y + ")", c.px - 28, c.py - 13);
+        }
+      }
+
+      function drawEffectsAndMissile() {
+        if (drawing && draftPoints.length > 1) {
+          drawPolyline(draftPoints, "#fde047", 2.8, true);
+        }
+
+        const displayedPath = activePath || (missile && missile.path);
+        if (displayedPath && displayedPath.points && displayedPath.points.length > 1) {
+          drawPolyline(displayedPath.points, "rgba(56,189,248,0.30)", 9, false);
+          drawPolyline(displayedPath.points, "#38bdf8", 3.2, true);
+        }
+
+        if (missile && missile.trail.length > 1) {
+          drawPolyline(missile.trail, "rgba(245,158,11,0.28)", 10, false);
+          drawPolyline(missile.trail, "#fbbf24", 4.5, false);
+
+          const last = missile.trail[missile.trail.length - 1];
+          const prev = missile.trail[Math.max(0, missile.trail.length - 2)];
+          const tip = toPx(last.x, last.y);
+          const back = toPx(prev.x, prev.y);
+          const angle = Math.atan2(tip.py - back.py, tip.px - back.px);
+
+          ctx.save();
+          ctx.translate(tip.px, tip.py);
+          ctx.rotate(angle);
+          ctx.fillStyle = "#fff1a8";
+          ctx.beginPath();
+          ctx.moveTo(11, 0);
+          ctx.lineTo(-7, -6);
+          ctx.lineTo(-4, 0);
+          ctx.lineTo(-7, 6);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+
+          ctx.save();
+          ctx.fillStyle = "#fbbf24";
+          ctx.font = "bold 12px Segoe UI, sans-serif";
+          ctx.fillText("RECORRIDO", tip.px + 12, tip.py - 12);
+          ctx.restore();
+        }
+
+        const pathForMarkers = activePath || (missile && missile.path);
+        if (pathForMarkers) {
+          const dest = toPx(pathForMarkers.target.x, pathForMarkers.target.y);
+          ctx.save();
+          ctx.strokeStyle = "#7dd3fc";
+          ctx.lineWidth = 2;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.arc(dest.px, dest.py, 15, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = "#bae6fd";
+          ctx.font = "bold 11px Segoe UI, sans-serif";
+          ctx.fillText("DESTINO", dest.px + 14, dest.py + 20);
+          ctx.restore();
+        }
+
+        for (const sw of shockwaves) {
+          const c = toPx(sw.x, sw.y);
+          ctx.save();
+          ctx.strokeStyle = "rgba(251, 191, 36, " + Math.max(0, sw.alpha) + ")";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(c.px, c.py, sw.r * 5, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        for (const pt of particles) {
+          const c = toPx(pt.x, pt.y);
+          ctx.fillStyle = pt.color;
+          ctx.beginPath();
+          ctx.arc(c.px, c.py, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        for (const pop of popups) {
+          const c = toPx(pop.x, pop.y);
+          ctx.save();
+          ctx.fillStyle = "rgba(74, 222, 128, " + Math.max(0, pop.alpha) + ")";
+          ctx.font = "bold 12px Consolas, monospace";
+          ctx.fillText(pop.text, c.px - 26, c.py);
+          ctx.restore();
+        }
+
+        if (missile && missile.active) {
+          const c = toPx(missile.x, missile.y);
+          ctx.save();
+          ctx.shadowColor = "#fbbf24";
+          ctx.shadowBlur = 18;
+          ctx.fillStyle = "#fff7cc";
+          ctx.beginPath();
+          ctx.arc(c.px, c.py, 7, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        ctx.save();
+        ctx.fillStyle = "rgba(4,12,22,0.88)";
+        ctx.fillRect(canvas.width - 245, 12, 226, 48);
+        ctx.font = "11px Segoe UI, sans-serif";
+        ctx.fillStyle = "#38bdf8";
+        ctx.fillRect(canvas.width - 233, 23, 23, 3);
+        ctx.fillStyle = "#eaf2fa";
+        ctx.fillText("Trayectoria prevista", canvas.width - 202, 27);
+        ctx.fillStyle = "#fbbf24";
+        ctx.fillRect(canvas.width - 233, 42, 23, 4);
+        ctx.fillStyle = "#eaf2fa";
+        ctx.fillText("Recorrido del proyectil", canvas.width - 202, 47);
+        ctx.restore();
+      }
+
+      function render() {
+        drawGridAndAxes();
+        drawTargets();
+        drawEffectsAndMissile();
+      }
+
+      function loop(ts) {
+        if (lastTs === null) lastTs = ts;
+        const dt = Math.min(0.05, (ts - lastTs) / 1000);
+        lastTs = ts;
+        stepSimulation(dt);
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      randomizeTargets(false);
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
